@@ -26,6 +26,18 @@ describe("parseLayoutKeys", () => {
       .toEqual({ "news.list": { type: "bloglist", initial: "" } });
   });
 
+  it("decodes string escapes in initial values like the JS runtime does", () => {
+    const source = String.raw`export const keys = {
+  "legal.body": { type: "text", initial: "Erster Absatz.\nZweiter Absatz." },
+  "quote.mixed": { type: "text", initial: 'It\'s \"quoted\" \\ tab\there' },
+  "unicode": { type: "text", initial: "\u00d6sterreich \u{1F600} \x41" },
+};`;
+    const keys = parseLayoutKeys(source);
+    expect(keys["legal.body"]!.initial).toBe("Erster Absatz.\nZweiter Absatz.");
+    expect(keys["quote.mixed"]!.initial).toBe('It\'s "quoted" \\ tab\there');
+    expect(keys["unicode"]!.initial).toBe("Österreich \u{1F600} A");
+  });
+
   it("extracts all 7 keys from the fixture", () => {
     const keys = parseLayoutKeys(sampleContent);
     expect(Object.keys(keys)).toHaveLength(7);
