@@ -46,11 +46,33 @@ export function parseLayoutKeys(fileContent: string): LayoutKeys {
 
     result[keyName] = {
       type: typeName as LayoutKey["type"],
-      initial: initialValue,
+      initial: decodeStringLiteral(initialValue),
     };
   }
 
   return result;
+}
+
+const SIMPLE_ESCAPES: Record<string, string> = {
+  n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v", "0": "\0",
+};
+
+/**
+ * Decode the escape sequences of a JS string literal body, so an initial value
+ * holds what the layout author wrote ("\n" becomes a newline), the same string
+ * the layout would see at runtime. The regex above only captures the raw source.
+ */
+function decodeStringLiteral(raw: string): string {
+  return raw.replace(
+    /\\(u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|\r?\n|[\s\S])/g,
+    (_match, seq: string, codePoint?: string, unit?: string, byte?: string) => {
+      if (codePoint) return String.fromCodePoint(parseInt(codePoint, 16));
+      if (unit) return String.fromCharCode(parseInt(unit, 16));
+      if (byte) return String.fromCharCode(parseInt(byte, 16));
+      if (seq === "\n" || seq === "\r\n") return ""; // line continuation
+      return SIMPLE_ESCAPES[seq] ?? seq;
+    },
+  );
 }
 
 /**
